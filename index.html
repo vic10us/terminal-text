@@ -1,11 +1,74 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
-    <meta charset="utf-8">
-    <meta http-equiv="refresh" content="0;url=components/terminal-text/demo/doc.html" />
-    <title>terminal-text</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>&lt;terminal-text&gt; demo</title>
+    <script type="module" src="/src/terminal-text.ts"></script>
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        margin: 0 auto;
+        max-width: 60rem;
+        padding: 2rem;
+        font-family: system-ui, sans-serif;
+        background: #111;
+        color: #ddd;
+      }
+      h1 { font-weight: 600; }
+      section { margin-block: 2.5rem; }
+      terminal-text {
+        min-height: 4.5em;
+        padding: 1rem;
+        border-radius: 8px;
+        background: #1e1e1e;
+        font: 1.25rem/1.5 ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+        --terminal-text-pre-text-color: #00ff66;
+        --terminal-text-text-color: #f5f5f5;
+        --terminal-text-cursor-color: #00ff66;
+      }
+      #amber {
+        background: #1a1200;
+        --terminal-text-pre-text-color: #ffb000;
+        --terminal-text-text-color: #ffb000;
+        --terminal-text-cursor-color: #ffb000;
+      }
+      #amber::part(text) { text-shadow: 0 0 6px #ffb00099; }
+      output { display: block; margin-top: .5rem; font: .9rem ui-monospace, monospace; color: #888; }
+    </style>
   </head>
   <body>
+    <h1>&lt;terminal-text&gt;</h1>
 
+    <section>
+      <h2>Full feature tour</h2>
+      <terminal-text
+        id="tour"
+        clear-delay="500"
+        back-delay="10"
+        blink-speed="250"
+        text='["^250.^250.^250.^500","auti~1o^500 type terminal commands.","including new lines,\npauses^2000, character deletion^250~20 and other features.","auto delete^2000, customisable cursor.|_^2000|▋","and loads^150~5^150 more...","what will you do?"]'
+      >[terminal-text ~]$&nbsp;</terminal-text>
+      <output id="tour-value"></output>
+    </section>
+
+    <section>
+      <h2>Humanized, single pass, amber phosphor, styled with <code>::part()</code></h2>
+      <terminal-text id="amber" humanize loop="1" prefix="C:\&gt; " text='["DIR /W^800","Hello from 1983."]'></terminal-text>
+    </section>
+
+    <section>
+      <h2>Driven from JavaScript</h2>
+      <terminal-text id="js" prefix="$ " cursor="_" preserve></terminal-text>
+    </section>
+
+    <script type="module">
+      const tour = document.getElementById('tour');
+      const out = document.getElementById('tour-value');
+      tour.addEventListener('value-changed', (e) => (out.textContent = `value: ${JSON.stringify(e.detail.value)}`));
+
+      const js = document.getElementById('js');
+      js.text = ['npm install @vic10us/terminal-text', 'import "@vic10us/terminal-text";'];
+    </script>
   </body>
 </html>
