@@ -38,8 +38,12 @@
   "publishConfig": {
     "access": "public"
   },
-  "engines": {
-    "node": ">=20"
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^20.19.0 || >=22.12.0",
+      "onFail": "error"
+    }
   },
   "scripts": {
     "dev": "vite",

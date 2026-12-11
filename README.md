@@ -161,6 +161,8 @@ To react to typing, listen for the events below. In React 19 use `onvalue-change
 
 ## Development
 
+Requires Node.js 20.19+ or 22.12+ (only for development; the published package has no Node requirement).
+
 ```sh
 npm install
 npm run dev        # demo and playground at http://localhost:5173 (add -- --host to reach it from other machines)
