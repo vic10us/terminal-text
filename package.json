@@ -1,6 +1,6 @@
 {
   "name": "@vic10us/terminal-text",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "A zero-dependency web component that simulates the old-school terminals of the 70s and 80s",
   "keywords": [
     "web-components",
