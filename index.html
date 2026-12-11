@@ -3,72 +3,621 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>&lt;terminal-text&gt; demo</title>
+    <title>terminal-text: a web component that types like a 1970s terminal</title>
+    <meta name="description" content="A zero-dependency web component that simulates the old-school terminals of the 70s and 80s." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=VT323&display=swap"
+      rel="stylesheet"
+    />
     <script type="module" src="/src/terminal-text.ts"></script>
     <style>
-      :root { color-scheme: dark; }
+      :root {
+        --case: #bcb5a4;
+        --case-shade: #aba391;
+        --case-edge: #8f8875;
+        --bezel: #2e2b26;
+        --ink: #23201b;
+        --ink-soft: #46413a;
+        --glass: #0c100d;
+        --phos: #ffb000;
+        --phos-glow: rgb(255 176 0 / 0.55);
+
+        --sans: "IBM Plex Sans", system-ui, sans-serif;
+        --cond: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+        --mono: "IBM Plex Mono", ui-monospace, monospace;
+        --screen: "VT323", "IBM Plex Mono", ui-monospace, monospace;
+
+        --measure: 68rem;
+        color-scheme: light;
+      }
+      :root[data-phosphor="green"] { --phos: #4bff6e; --phos-glow: rgb(75 255 110 / 0.5); }
+      :root[data-phosphor="white"] { --phos: #e4ecff; --phos-glow: rgb(200 220 255 / 0.45); }
+
+      *, *::before, *::after { box-sizing: border-box; }
+
       body {
-        margin: 0 auto;
-        max-width: 60rem;
-        padding: 2rem;
-        font-family: system-ui, sans-serif;
-        background: #111;
-        color: #ddd;
+        margin: 0;
+        background: var(--case);
+        color: var(--ink);
+        font: 400 1.0625rem/1.6 var(--sans);
+        -webkit-font-smoothing: antialiased;
       }
-      h1 { font-weight: 600; }
-      section { margin-block: 2.5rem; }
+
+      /* Subtle molded-plastic texture: two faint diagonal grains. */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background:
+          repeating-linear-gradient(115deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 4px),
+          repeating-linear-gradient(25deg, rgb(0 0 0 / 0.03) 0 1px, transparent 1px 5px);
+      }
+
+      .wrap { width: min(100% - 2.5rem, var(--measure)); margin-inline: auto; }
+
+      a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+      a:hover { text-decoration-thickness: 2px; }
+
+      :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+      h1, h2, h3 { font-family: var(--cond); font-weight: 600; line-height: 1.1; margin: 0; }
+      h2 { font-size: clamp(1.75rem, 3.2vw, 2.25rem); letter-spacing: -0.01em; }
+      h3 { font-size: 1.125rem; font-weight: 500; }
+      p { margin: 0; max-width: 62ch; }
+      code { font-family: var(--mono); font-size: 0.92em; }
+
+      /* ---- Masthead -------------------------------------------------- */
+      .masthead {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+        padding-block: 2rem 1.5rem;
+      }
+      .wordmark {
+        font-family: var(--cond);
+        font-weight: 600;
+        font-size: 1.25rem;
+        letter-spacing: -0.01em;
+        text-decoration: none;
+      }
+      .masthead nav { display: flex; gap: 1.5rem; font-size: 0.95rem; }
+
+      /* ---- The CRT ------------------------------------------------------ */
+      .unit {
+        background: linear-gradient(var(--case-shade), #a39b88);
+        border-radius: 18px;
+        padding: clamp(0.9rem, 2.5vw, 1.75rem);
+        box-shadow:
+          inset 0 2px 0 rgb(255 255 255 / 0.35),
+          inset 0 -3px 0 rgb(0 0 0 / 0.12),
+          0 1px 0 var(--case-edge),
+          0 24px 40px -24px rgb(40 34 24 / 0.5);
+      }
+      .bezel {
+        background: var(--bezel);
+        border-radius: 14px;
+        padding: clamp(0.75rem, 2.2vw, 1.4rem);
+        box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.6);
+      }
+      .crt {
+        position: relative;
+        overflow: hidden;
+        border-radius: 22px / 26px;
+        background: radial-gradient(ellipse at 50% 45%, #141b16 0%, var(--glass) 70%, #050706 100%);
+        box-shadow:
+          inset 0 0 60px rgb(0 0 0 / 0.85),
+          inset 0 0 6px rgb(0 0 0 / 0.9);
+      }
+      /* Scanlines + glass reflection sit above the text. */
+      .crt::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse 70% 40% at 30% 12%, rgb(255 255 255 / 0.07), transparent 70%),
+          repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 0.28) 2px 3px);
+      }
+
       terminal-text {
-        min-height: 4.5em;
-        padding: 1rem;
-        border-radius: 8px;
-        background: #1e1e1e;
-        font: 1.25rem/1.5 ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
-        --terminal-text-pre-text-color: #00ff66;
-        --terminal-text-text-color: #f5f5f5;
-        --terminal-text-cursor-color: #00ff66;
+        font-family: var(--screen);
+        --terminal-text-pre-text-color: var(--phos);
+        --terminal-text-text-color: var(--phos);
+        --terminal-text-cursor-color: var(--phos);
       }
-      #amber {
-        background: #1a1200;
-        --terminal-text-pre-text-color: #ffb000;
-        --terminal-text-text-color: #ffb000;
-        --terminal-text-cursor-color: #ffb000;
+      terminal-text::part(text),
+      terminal-text::part(prefix),
+      terminal-text::part(cursor) {
+        text-shadow: 0 0 2px var(--phos), 0 0 12px var(--phos-glow);
       }
-      #amber::part(text) { text-shadow: 0 0 6px #ffb00099; }
-      output { display: block; margin-top: .5rem; font: .9rem ui-monospace, monospace; color: #888; }
+      terminal-text::part(prefix) { font-weight: 400; }
+
+      .hero-screen {
+        padding: clamp(1.25rem, 4vw, 2.75rem) clamp(1.25rem, 4.5vw, 3.25rem);
+        min-height: clamp(15rem, 34vw, 22rem);
+        font-size: clamp(1.6rem, 3.6vw, 2.6rem);
+        line-height: 1.25;
+      }
+
+      /* One orchestrated moment: the tube powers on. */
+      .power-on .crt > * { animation: power-on 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+      @keyframes power-on {
+        0%   { transform: scale(1, 0.004); filter: brightness(4); opacity: 0.9; }
+        45%  { transform: scale(1, 0.004); filter: brightness(4); }
+        75%  { transform: scale(1, 1.04); filter: brightness(1.6); }
+        100% { transform: none; filter: none; }
+      }
+
+      .controls-strip {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem 2rem;
+        margin-top: 1.1rem;
+        padding-inline: 0.25rem;
+      }
+      .badge-plate {
+        font-family: var(--cond);
+        font-weight: 600;
+        font-size: 0.95rem;
+        letter-spacing: 0.02em;
+        color: var(--ink-soft);
+      }
+
+      /* Phosphor selector: chunky push buttons with an indicator lamp. */
+      .phosphor { border: 0; margin: 0; padding: 0; display: flex; align-items: center; gap: 0.6rem; }
+      .phosphor legend { float: left; margin-right: 0.4rem; font-size: 0.9rem; color: var(--ink-soft); }
+      .phosphor label {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.45rem 0.8rem 0.45rem 0.65rem;
+        border-radius: 6px;
+        background: linear-gradient(#cfc9ba, #b7b09f);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 2px 0 var(--case-edge), 0 3px 4px rgb(0 0 0 / 0.15);
+        font: 500 0.9rem/1 var(--cond);
+        cursor: pointer;
+        user-select: none;
+        transition: transform 80ms, box-shadow 80ms;
+      }
+      .phosphor input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+      .phosphor .lamp {
+        width: 0.6rem; height: 0.6rem; border-radius: 50%;
+        background: #5d574c;
+        box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.5);
+      }
+      .phosphor input:checked + .lamp { background: var(--lamp); box-shadow: 0 0 6px var(--lamp), inset 0 -1px 1px rgb(0 0 0 / 0.2); }
+      .phosphor label:has(input:checked) {
+        transform: translateY(2px);
+        box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25), 0 0 0 var(--case-edge);
+        background: linear-gradient(#b5ae9d, #c3bcac);
+      }
+      .phosphor label:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+      /* ---- Intro ------------------------------------------------------- */
+      .intro {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+        gap: 2rem 4rem;
+        padding-block: 4rem 1rem;
+        align-items: end;
+      }
+      .intro h1 {
+        font-size: clamp(2.4rem, 5.6vw, 4.25rem);
+        letter-spacing: -0.025em;
+        line-height: 1;
+        text-wrap: balance;
+      }
+      .intro p { font-size: 1.15rem; color: var(--ink-soft); }
+
+      /* ---- Sections ------------------------------------------------------ */
+      section { padding-block: 4.5rem 0; }
+      section > .wrap > header { display: grid; gap: 0.6rem; margin-bottom: 2rem; }
+      section > .wrap > header p { color: var(--ink-soft); }
+
+      /* Code plates: the dark bezel plastic, reused. */
+      .code {
+        position: relative;
+        background: var(--bezel);
+        color: #e8e2d4;
+        border-radius: 10px;
+        box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.5);
+      }
+      .code pre {
+        margin: 0;
+        padding: 1.1rem 5.5rem 1.1rem 1.25rem;
+        overflow-x: auto;
+        font: 400 0.9rem/1.65 var(--mono);
+        white-space: pre;
+      }
+      .code .tok-tag { color: #f0c674; }
+      .code .tok-attr { color: #b5bd68; }
+      .code .tok-str { color: #e6d3a8; }
+      .copy {
+        position: absolute;
+        top: 0.65rem;
+        right: 0.65rem;
+        padding: 0.35rem 0.75rem;
+        border: 0;
+        border-radius: 5px;
+        background: linear-gradient(#cfc9ba, #b7b09f);
+        color: var(--ink);
+        font: 500 0.82rem/1 var(--cond);
+        cursor: pointer;
+        box-shadow: 0 2px 0 #1b1916;
+      }
+      .copy:active { transform: translateY(2px); box-shadow: none; }
+      .copy:focus-visible { outline-color: #e8e2d4; }
+
+      .install { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+      .install h3 { margin-bottom: 0.6rem; }
+      .install .note { margin-top: 0.75rem; font-size: 0.95rem; color: var(--ink-soft); }
+
+      /* ---- Playground ------------------------------------------------------ */
+      .playground {
+        display: grid;
+        grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+        gap: 2rem;
+        align-items: start;
+      }
+      .panel { display: grid; gap: 1.1rem; }
+      .field { display: grid; gap: 0.35rem; }
+      .field > span, .field > label { font: 500 0.95rem/1.2 var(--cond); }
+      .field small { color: var(--ink-soft); font-size: 0.85rem; }
+      .row { display: grid; grid-template-columns: 1fr 5.5rem; gap: 0.75rem; }
+
+      input[type="text"], textarea {
+        width: 100%;
+        padding: 0.55rem 0.7rem;
+        border: 1px solid var(--case-edge);
+        border-radius: 6px;
+        background: #d8d2c4;
+        color: var(--ink);
+        font: 400 0.92rem/1.5 var(--mono);
+        box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.15);
+      }
+      textarea { min-height: 8.5rem; resize: vertical; }
+      input[type="text"]:focus-visible, textarea:focus-visible { outline-offset: 1px; }
+
+      input[type="range"] { width: 100%; accent-color: var(--bezel); }
+      .range-head { display: flex; justify-content: space-between; align-items: baseline; }
+      .range-head output { font: 400 0.85rem var(--mono); color: var(--ink-soft); }
+
+      .switches { display: grid; gap: 0.5rem; border: 0; padding: 0; margin: 0; }
+      .switches label { display: flex; align-items: center; gap: 0.6rem; cursor: pointer; }
+      .switches input { width: 1.05rem; height: 1.05rem; accent-color: var(--bezel); margin: 0; }
+
+      .btn {
+        justify-self: start;
+        padding: 0.6rem 1.1rem;
+        border: 0;
+        border-radius: 6px;
+        background: var(--bezel);
+        color: #e8e2d4;
+        font: 500 0.95rem/1 var(--cond);
+        cursor: pointer;
+        box-shadow: 0 3px 0 #141310;
+      }
+      .btn:active { transform: translateY(3px); box-shadow: none; }
+
+      .output { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+      .output .unit { padding: 0.9rem; border-radius: 14px; }
+      .output .bezel { padding: 0.8rem; border-radius: 10px; }
+      .output .crt { border-radius: 16px / 18px; }
+      .play-screen {
+        padding: 1.4rem 1.6rem;
+        min-height: 12rem;
+        font-size: 1.6rem;
+        line-height: 1.25;
+      }
+
+      /* ---- Commands ------------------------------------------------------ */
+      .commands { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+      .command {
+        display: grid;
+        grid-template-columns: 7rem minmax(0, 1fr) minmax(0, 1.2fr);
+        gap: 1.5rem;
+        align-items: center;
+        padding-block: 1.4rem;
+        border-top: 1px solid var(--case-edge);
+      }
+      .command:last-child { border-bottom: 1px solid var(--case-edge); }
+      .command .syntax {
+        font: 400 2.4rem/1 var(--screen);
+        color: var(--ink);
+      }
+      .command p { font-size: 1rem; }
+      .command p code { white-space: nowrap; }
+      .mini { border-radius: 10px / 12px; }
+      .mini terminal-text { padding: 0.8rem 1.1rem; font-size: 1.45rem; min-height: 3.6rem; line-height: 1.25; }
+
+      /* ---- Footer ------------------------------------------------------ */
+      footer { padding-block: 5rem 3rem; font-size: 0.95rem; color: var(--ink-soft); }
+      footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+
+      /* ---- Small screens ------------------------------------------------ */
+      @media (max-width: 52rem) {
+        .intro, .install, .playground { grid-template-columns: minmax(0, 1fr); }
+        .intro { padding-top: 3rem; }
+        .command { grid-template-columns: 4.5rem minmax(0, 1fr); }
+        .command .mini { grid-column: 1 / -1; }
+      }
+      @media (max-width: 30rem) {
+        .masthead nav { gap: 1rem; }
+        .phosphor legend { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .power-on .crt > * { animation: none; }
+        .phosphor label, .copy, .btn { transition: none; }
+      }
     </style>
   </head>
   <body>
-    <h1>&lt;terminal-text&gt;</h1>
+    <header class="wrap masthead">
+      <a class="wordmark" href="#top" id="top">&lt;terminal-text&gt;</a>
+      <nav aria-label="Project links">
+        <a href="https://github.com/vic10us/terminal-text">GitHub</a>
+        <a href="https://www.npmjs.com/package/@vic10us/terminal-text">npm</a>
+      </nav>
+    </header>
 
-    <section>
-      <h2>Full feature tour</h2>
-      <terminal-text
-        id="tour"
-        clear-delay="500"
-        back-delay="10"
-        blink-speed="250"
-        text='["^250.^250.^250.^500","auti~1o^500 type terminal commands.","including new lines,\npauses^2000, character deletion^250~20 and other features.","auto delete^2000, customisable cursor.|_^2000|▋","and loads^150~5^150 more...","what will you do?"]'
-      >[terminal-text ~]$&nbsp;</terminal-text>
-      <output id="tour-value"></output>
-    </section>
+    <main>
+      <div class="wrap">
+        <div class="unit power-on">
+          <div class="bezel">
+            <div class="crt">
+              <terminal-text
+                class="hero-screen"
+                type-delay="55"
+                back-delay="45"
+                delay="1600"
+                clear-delay="350"
+                blink-speed="450"
+                prefix="&gt; "
+                text='["Hello.^900","I am a web component that types like it is 1979.^1000","I make typos, and fix them: recieve^500~4eive.^900","I pause^1400 for effect.","I can change my cursor|_^1600|█ and back.","Drop me into any page with one script tag."]'
+              ></terminal-text>
+            </div>
+          </div>
+          <div class="controls-strip">
+            <span class="badge-plate">Model TT-4000</span>
+            <fieldset class="phosphor">
+              <legend>Phosphor</legend>
+              <label style="--lamp: #ffb000"><input type="radio" name="phosphor" value="amber" checked /><span class="lamp"></span>P3 amber</label>
+              <label style="--lamp: #4bff6e"><input type="radio" name="phosphor" value="green" /><span class="lamp"></span>P1 green</label>
+              <label style="--lamp: #e4ecff"><input type="radio" name="phosphor" value="white" /><span class="lamp"></span>P4 white</label>
+            </fieldset>
+          </div>
+        </div>
+      </div>
 
-    <section>
-      <h2>Humanized, single pass, amber phosphor, styled with <code>::part()</code></h2>
-      <terminal-text id="amber" humanize loop="1" prefix="C:\&gt; " text='["DIR /W^800","Hello from 1983."]'></terminal-text>
-    </section>
+      <div class="wrap intro">
+        <h1>A custom element that types like a 1970s terminal.</h1>
+        <p>
+          Pauses, typos, backspaces and a blinking cursor, written as plain text.
+          No framework and no dependencies. It works in any page, and in React, Vue, Svelte or Angular.
+        </p>
+      </div>
 
-    <section>
-      <h2>Driven from JavaScript</h2>
-      <terminal-text id="js" prefix="$ " cursor="_" preserve></terminal-text>
-    </section>
+      <section aria-labelledby="install-h">
+        <div class="wrap">
+          <header>
+            <h2 id="install-h">Install</h2>
+            <p>Load it from a CDN, or install it from npm and import it once.</p>
+          </header>
+          <div class="install">
+            <div>
+              <h3>Script tag</h3>
+              <div class="code">
+                <pre id="snip-cdn"><span class="tok-tag">&lt;script</span> <span class="tok-attr">type</span>=<span class="tok-str">"module"</span>
+  <span class="tok-attr">src</span>=<span class="tok-str">"https://cdn.jsdelivr.net/npm/@vic10us/terminal-text@4/dist/terminal-text.min.js"</span><span class="tok-tag">&gt;&lt;/script&gt;</span>
+
+<span class="tok-tag">&lt;terminal-text</span> <span class="tok-attr">text</span>=<span class="tok-str">'["Hello, world."]'</span><span class="tok-tag">&gt;&lt;/terminal-text&gt;</span></pre>
+                <button class="copy" type="button" data-copy="snip-cdn">Copy</button>
+              </div>
+            </div>
+            <div>
+              <h3>npm</h3>
+              <div class="code">
+                <pre id="snip-npm">npm install @vic10us/terminal-text
+
+<span class="tok-tag">import</span> <span class="tok-str">'@vic10us/terminal-text'</span>;</pre>
+                <button class="copy" type="button" data-copy="snip-npm">Copy</button>
+              </div>
+              <p class="note">Includes TypeScript types. About 2.5 kB gzipped.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="try-h">
+        <div class="wrap">
+          <header>
+            <h2 id="try-h">Try it</h2>
+            <p>Change the settings and the terminal updates. Copy the HTML when it looks right.</p>
+          </header>
+
+          <div class="playground">
+            <form class="panel" id="pg-form" autocomplete="off">
+              <div class="field">
+                <label for="pg-lines">Lines to type</label>
+                <textarea id="pg-lines" spellcheck="false">ssh mainframe^600
+Connecting^400.^400.^400.^700
+Welcome, operator.
+Run diagnostics? [y/n]^900 y</textarea>
+                <small>One string per line. Type <code>\n</code> for a line break inside a string.</small>
+              </div>
+
+              <div class="row">
+                <div class="field">
+                  <label for="pg-prefix">Prompt</label>
+                  <input id="pg-prefix" type="text" value="$ " />
+                </div>
+                <div class="field">
+                  <label for="pg-cursor">Cursor</label>
+                  <input id="pg-cursor" type="text" value="█" maxlength="2" />
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="range-head"><label for="pg-type">Typing speed</label><output for="pg-type" id="pg-type-out"></output></div>
+                <input id="pg-type" type="range" min="10" max="300" step="5" value="70" />
+              </div>
+              <div class="field">
+                <div class="range-head"><label for="pg-back">Delete speed</label><output for="pg-back" id="pg-back-out"></output></div>
+                <input id="pg-back" type="range" min="5" max="200" step="5" value="30" />
+              </div>
+              <div class="field">
+                <div class="range-head"><label for="pg-delay">Hold before clearing</label><output for="pg-delay" id="pg-delay-out"></output></div>
+                <input id="pg-delay" type="range" min="0" max="5000" step="100" value="1500" />
+              </div>
+
+              <fieldset class="switches" aria-label="Options">
+                <label><input id="pg-humanize" type="checkbox" checked /> Uneven, human typing rhythm</label>
+                <label><input id="pg-preserve" type="checkbox" /> Clear lines instantly instead of backspacing</label>
+                <label><input id="pg-blink" type="checkbox" checked /> Blink the cursor</label>
+              </fieldset>
+
+              <button class="btn" type="button" id="pg-restart">Restart</button>
+            </form>
+
+            <div class="output">
+              <div class="unit">
+                <div class="bezel">
+                  <div class="crt">
+                    <terminal-text id="pg-term" class="play-screen"></terminal-text>
+                  </div>
+                </div>
+              </div>
+              <div class="code">
+                <pre id="pg-snippet"></pre>
+                <button class="copy" type="button" data-copy="pg-snippet">Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="cmd-h">
+        <div class="wrap">
+          <header>
+            <h2 id="cmd-h">Commands</h2>
+            <p>Three characters inside your text control the timing. Anywhere else they are typed as normal characters.</p>
+          </header>
+          <ul class="commands">
+            <li class="command">
+              <span class="syntax" aria-hidden="true">^N</span>
+              <p><strong>Pause</strong> for <em>N</em> milliseconds. <code>Wait for it^1500 there.</code></p>
+              <div class="mini crt"><terminal-text prefix="" type-delay="60" delay="1400" back-delay="20" text='["Wait for it^1500 there."]'></terminal-text></div>
+            </li>
+            <li class="command">
+              <span class="syntax" aria-hidden="true">~N</span>
+              <p><strong>Backspace</strong> <em>N</em> characters. <code>teh^400~2he quick fix</code></p>
+              <div class="mini crt"><terminal-text prefix="" type-delay="80" delay="1400" back-delay="20" text='["teh^400~2he quick fix"]'></terminal-text></div>
+            </li>
+            <li class="command">
+              <span class="syntax" aria-hidden="true">|X</span>
+              <p><strong>Change the cursor</strong> to <em>X</em>. <code>Insert mode|_^1500|█</code></p>
+              <div class="mini crt"><terminal-text prefix="" type-delay="60" delay="800" back-delay="20" cursor="█" text='["Insert mode|_^1800|█ normal mode"]'></terminal-text></div>
+            </li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span>MIT licensed.</span>
+        <a href="https://github.com/vic10us/terminal-text">Source and issues on GitHub</a>
+      </div>
+    </footer>
 
     <script type="module">
-      const tour = document.getElementById('tour');
-      const out = document.getElementById('tour-value');
-      tour.addEventListener('value-changed', (e) => (out.textContent = `value: ${JSON.stringify(e.detail.value)}`));
+      // Phosphor switch: recolors every screen on the page.
+      const root = document.documentElement;
+      document.querySelectorAll('input[name="phosphor"]').forEach((input) =>
+        input.addEventListener('change', () => {
+          if (input.value === 'amber') delete root.dataset.phosphor;
+          else root.dataset.phosphor = input.value;
+        }),
+      );
 
-      const js = document.getElementById('js');
-      js.text = ['npm install @vic10us/terminal-text', 'import "@vic10us/terminal-text";'];
+      // Copy buttons. navigator.clipboard needs a secure context, so fall back for plain-http LAN hosts.
+      async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+        const ta = Object.assign(document.createElement('textarea'), { value: text });
+        ta.style.cssText = 'position:fixed;opacity:0';
+        document.body.append(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      document.querySelectorAll('[data-copy]').forEach((btn) =>
+        btn.addEventListener('click', async () => {
+          await copyText(document.getElementById(btn.dataset.copy).textContent);
+          btn.textContent = 'Copied';
+          setTimeout(() => (btn.textContent = 'Copy'), 1500);
+        }),
+      );
+
+      // Playground.
+      const $ = (id) => document.getElementById(id);
+      const term = $('pg-term');
+      const escAttr = (s) => s.replace(/&/g, '&amp;').replace(/'/g, '&#39;').replace(/</g, '&lt;');
+      const escHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const DEFAULTS = { 'type-delay': '100', 'back-delay': '50', delay: '2000', cursor: '▋', prefix: '[terminal-text ~]# ' };
+
+      function lines() {
+        return $('pg-lines').value.split('\n').filter((l) => l.length).map((l) => l.replace(/\\n/g, '\n'));
+      }
+
+      function attrs() {
+        return {
+          text: JSON.stringify(lines()),
+          prefix: $('pg-prefix').value,
+          cursor: $('pg-cursor').value || '▋',
+          'type-delay': $('pg-type').value,
+          'back-delay': $('pg-back').value,
+          delay: $('pg-delay').value,
+          humanize: $('pg-humanize').checked,
+          preserve: $('pg-preserve').checked,
+          blink: $('pg-blink').checked ? null : 'false',
+        };
+      }
+
+      function snippet(a) {
+        const parts = [];
+        for (const [k, v] of Object.entries(a)) {
+          if (v === false || v === null || DEFAULTS[k] === v) continue;
+          const value = v === true ? '' : `=<span class="tok-str">${escHtml(`'${escAttr(String(v))}'`)}</span>`;
+          parts.push(`  <span class="tok-attr">${k}</span>${value}`);
+        }
+        return `<span class="tok-tag">&lt;terminal-text</span>\n${parts.join('\n')}\n<span class="tok-tag">&gt;&lt;/terminal-text&gt;</span>`;
+      }
+
+      function apply() {
+        const a = attrs();
+        for (const [k, v] of Object.entries(a)) {
+          if (v === true) term.setAttribute(k, '');
+          else if (v === false || v === null) term.removeAttribute(k);
+          else if (term.getAttribute(k) !== v) term.setAttribute(k, v);
+        }
+        $('pg-snippet').innerHTML = snippet(a);
+        $('pg-type-out').textContent = `${a['type-delay']} ms`;
+        $('pg-back-out').textContent = `${a['back-delay']} ms`;
+        $('pg-delay-out').textContent = `${(a.delay / 1000).toFixed(1)} s`;
+      }
+
+      $('pg-form').addEventListener('input', apply);
+      $('pg-form').addEventListener('change', apply);
+      $('pg-restart').addEventListener('click', () => term.restart());
+      apply();
     </script>
   </body>
 </html>
