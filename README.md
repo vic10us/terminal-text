@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/vic10us/terminal-text/actions/workflows/ci.yml/badge.svg)](https://github.com/vic10us/terminal-text/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/@vic10us/terminal-text)](https://www.npmjs.com/package/@vic10us/terminal-text)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](#license)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 A zero-dependency web component that simulates the old-school terminals of the 70s and 80s.
 
@@ -171,4 +171,4 @@ npm run build      # dist/: ESM + .d.ts + minified bundle
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
