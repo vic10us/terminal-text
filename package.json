@@ -35,6 +35,9 @@
     "dist"
   ],
   "sideEffects": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=20"
   },

@@ -169,6 +169,18 @@ npm run typecheck
 npm run build      # dist/: ESM + .d.ts + minified bundle
 ```
 
+## Releasing
+
+Publishing is done by GitHub Actions (`.github/workflows/publish.yml`) through npm trusted publishing, so no npm token is stored in the repo.
+
+```sh
+npm version minor            # or patch / major: bumps package.json, commits, tags
+git push --follow-tags
+gh release create v4.1.0 --generate-notes
+```
+
+Publishing the GitHub release runs the typecheck and tests, checks that the tag matches `package.json`, and publishes to npm with provenance.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
